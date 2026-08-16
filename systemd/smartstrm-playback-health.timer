@@ -1,0 +1,12 @@
+[Unit]
+Description=Probe SmartStrm Xunlei playback paths every 10 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=10min
+RandomizedDelaySec=60s
+Persistent=true
+Unit=smartstrm-playback-health.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,11 @@
+# /etc/systemd/system/xunlei-auto-auth.service
+[Unit]
+Description=Xunlei auto re-authorization guard
+After=network-online.target openlist.service openlist-ani.service
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=-/etc/xunlei-auto-auth.env
+TimeoutStartSec=120
+Type=oneshot
+ExecStart=/usr/local/sbin/xunlei-auto-auth.py

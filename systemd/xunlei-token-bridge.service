@@ -1,0 +1,8 @@
+[Unit]
+Description=Synchronize rotating Xunlei tokens between OpenList and SmartStrm
+After=openlist.service
+Wants=openlist.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/xunlei-token-bridge.py

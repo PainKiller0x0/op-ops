@@ -1,0 +1,12 @@
+# /etc/systemd/system/xunlei-auto-auth.timer
+[Unit]
+Description=Check Xunlei token and auto re-authorize every 10 minutes
+
+[Timer]
+Persistent=true
+OnBootSec=2min
+OnUnitActiveSec=10min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

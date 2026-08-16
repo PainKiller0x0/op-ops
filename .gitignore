@@ -1,0 +1,16 @@
+# Secrets and runtime state
+*.env
+*.env.*
+!config/*.env.example
+*.log
+state.json
+*-state.json
+__pycache__/
+.pytest_cache/
+
+# Local/editor files
+.venv/
+.idea/
+.vscode/
+*.pyc
+Thumbs.db
