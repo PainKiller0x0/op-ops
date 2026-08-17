@@ -1,0 +1,19 @@
+[Unit]
+Description=OpenList-Ani to SmartStrm trigger relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+EnvironmentFile=/etc/smartstrm-trigger.env
+ExecStart=/usr/bin/python3 /usr/local/sbin/smartstrm-trigger.py
+Restart=always
+RestartSec=3s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

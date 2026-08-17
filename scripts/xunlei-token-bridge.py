@@ -38,6 +38,9 @@ OPENLIST_TOKEN_FILE = pathlib.Path("/etc/xunlei-token-bridge.env")
 BRIDGE_STATE_FILE = pathlib.Path("/etc/xunlei-token-bridge-state.json")
 LOCK_FILE = pathlib.Path("/run/xunlei-token-bridge.lock")
 AUTH_LOCK_FILE = pathlib.Path("/run/xunlei-auto-auth.lock")
+CATCHUP_TRIGGER_URL = os.environ.get(
+    "SMARTSTRM_CATCHUP_TRIGGER_URL", "http://127.0.0.1:18098/trigger"
+)
 REFRESH_LEAD_SECONDS = 10 * 60
 
 
@@ -224,6 +227,25 @@ def apply_smartstrm_tokens(document: dict, access: str, refresh: str) -> None:
     restart_smartstrm()
 
 
+def trigger_smartstrm_catchup(reason: str) -> None:
+    """Ask the local relay to retry all Xunlei STRM tasks after recovery."""
+    request = urllib.request.Request(
+        CATCHUP_TRIGGER_URL,
+        data=json.dumps({"event": "reconcile", "reason": reason}).encode("utf-8"),
+        method="POST",
+        headers={"Accept": "application/json", "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            response.read(512)
+        logging.info("requested SmartStrm catch-up scan after %s", reason)
+    except (OSError, urllib.error.URLError, TimeoutError) as error:
+        # Token recovery must remain successful even if the optional relay is
+        # temporarily down; the next scheduled SmartStrm task is still a
+        # fallback.
+        logging.warning("SmartStrm catch-up request skipped: %s", error)
+
+
 def refresh_xunlei_tokens(refresh: str) -> tuple[str, str]:
     body = json.dumps({
         "grant_type": "refresh_token",
@@ -348,6 +370,7 @@ def publish_pair(
     write_bridge_state(access, refresh, pending=restart_smartstrm)
     if restart_smartstrm:
         apply_smartstrm_tokens(smart_document, access, refresh)
+        trigger_smartstrm_catchup("token recovery")
     write_bridge_state(access, refresh, pending=False)
 
 
@@ -453,6 +476,7 @@ def sync(check_only: bool = False) -> int:
             return 0
         logging.warning("tokens are in sync but SmartStrm is not listening; recovering container")
         restart_smartstrm()
+        trigger_smartstrm_catchup("container recovery")
         logging.info("SmartStrm container recovered")
     else:
         if state.get("refresh_hash") != smart_hash or state.get("pending"):

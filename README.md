@@ -11,6 +11,7 @@ PainKiller 自用的 OpenList / SmartStrm 运维工具集。
 | `xunlei-auth-relay.py` | 将本机回环 OAuth 回调安全转发到 VPS 上的 SmartStrm |
 | `xunlei-auto-auth.py` | 检查迅雷授权状态，在确认失效时触发授权恢复流程 |
 | `xunlei-token-bridge.py` | 在 OpenList 与 SmartStrm 之间同步会轮换的迅雷令牌，并在空闲时刷新服务 |
+| `smartstrm-trigger.py` | 接收 OpenList-Ani 下载完成/令牌恢复事件，合并短时间内的重复通知并触发 SmartStrm 扫描 |
 | `smartstrm-playback-health.py` | 定期抽样检查 STRM 播放链路，识别异常文件并尝试恢复 |
 
 配套的 systemd service/timer 文件位于 `systemd/`，非敏感配置模板位于 `config/`。
@@ -27,6 +28,16 @@ SmartStrm OAuth ───┘
 
 OpenList 的持久化令牌是同步链路的主要存储来源。令牌文件只应放在 VPS 的 `/etc/` 下，不要提交到 Git。
 
+下载完成后的即时刷新链路为：
+
+```text
+OpenList-Ani ── download.completed ──> smartstrm-trigger ── webhook ──> SmartStrm
+```
+
+`smartstrm-trigger` 只监听本机回环地址，Webhook 地址和令牌放在 VPS 的
+`/etc/smartstrm-trigger.env`，不会写入仓库。迅雷令牌恢复后，令牌桥还会发送一次
+`reconcile` 事件，补扫迅雷番和电视剧目录；定时扫描仍作为兜底。
+
 ## 部署
 
 首次部署前准备：
@@ -37,6 +48,7 @@ OpenList 的持久化令牌是同步链路的主要存储来源。令牌文件�
    - `/etc/xunlei-token-bridge.env`
    - `/etc/xunlei-auto-auth.env`
    - `/etc/smartstrm-playback-health.env`
+   - `/etc/smartstrm-trigger.env`
 4. 将 `scripts/` 下脚本复制到 `/usr/local/sbin/`，权限设为 `0755`。
 5. 将 `systemd/` 下 unit 文件复制到 `/etc/systemd/system/`，执行 daemon-reload 后启用需要的 timer/service。
 

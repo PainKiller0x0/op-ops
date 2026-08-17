@@ -5,4 +5,5 @@ Wants=openlist.service
 
 [Service]
 Type=oneshot
+EnvironmentFile=-/etc/smartstrm-trigger.env
 ExecStart=/usr/local/sbin/xunlei-token-bridge.py
